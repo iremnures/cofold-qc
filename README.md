@@ -1,35 +1,45 @@
+<div align="center">
+
 # cofold-qc
 
-[[https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml/badge.svg](https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml/badge.svg)]
-[[https://img.shields.io/badge/python-3.10%2B-0f4c81](https://img.shields.io/badge/python-3.10%2B-0f4c81)]
+**Lightweight quality control CLI & interactive 3D workbench for AlphaFold 3, Boltz-2, and Chai-1**
+
+[[https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml/badge.svg]](https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml)
+[https://img.shields.io/badge/python-3.10%2B-0f4c81]
 [https://img.shields.io/badge/container-Docker%20%7C%20Podman-2496ED]
 [https://img.shields.io/badge/license-MIT-1a7f37]
 
-**[Try the Live 3D Web Workbench](https://iremnures.github.io/cofold-qc/web/)** - Lightweight, zero-dependency Python CLI and interactive bilingual (EN / TR) 3D web tool for quality control of co-folding protein complexes from **AlphaFold 3**, **Boltz-2**, and **Chai-1**.
+**[Launch Live 3D Workbench](https://iremnures.github.io/cofold-qc/web/)** &nbsp;·&nbsp; **[Quick Start](#quick-start)** &nbsp;·&nbsp; **[Validation](#validation--limitations)**
+
+</div>
+
+<p align="center">
+  <img src="docs/assets/workbench.jpg" alt="cofold-qc interactive 3D protein QC workbench showing 1BRS barnase-barstar complex, contact distance histogram, and per-chain B-factor chart" width="920" />
+</p>
 
 ## Why cofold-qc?
 
-Computational biology teams rarely trust a single structure predictor. They compare **AlphaFold 3**, **Boltz-2**, and **Chai-1** side by side and run into three practical bottlenecks:
+Comparing protein complexes across **AlphaFold 3**, **Boltz-2**, and **Chai-1** creates three everyday bottlenecks: different confidence JSON schemas, missing steric-clash flags in some JSON summaries, and slow manual inspection. `cofold-qc` unifies all three into a single, CPU-only tool (no GPU required).
 
-1. **Inconsistent confidence schemas:** AF3 uses `ranking_score`, Boltz-2 uses `confidence_score`, and Chai-1 uses `aggregate_score`.
-2. **Blind spots in JSON scores:** Not every JSON summary reports steric clashes, so geometry must be verified directly from `.pdb` / `.cif` coordinates.
-3. **Slow inspection loops:** Researchers need both a scriptable CLI (for CI/pipelines and batch screening) and an instant 3D visual check (to inspect risky clashes and reliable interface contacts).
+## Unified Confidence Schema
 
-`cofold-qc` solves all three on a standard CPU laptop — no GPU required.
+`parsers.py` auto-detects the source model from JSON keys (never filenames) and maps each output into one canonical `ConfidenceRecord`:
 
-## How It Works
+| Unified Field | AlphaFold 3 | Boltz-2 | Chai-1 |
+| :--- | :--- | :--- | :--- |
+| `overall_score` | `ranking_score` | `confidence_score` | `aggregate_score` |
+| `iptm` | `iptm` | `iptm` | `iptm` |
+| `ptm` | `ptm` | `ptm` | `ptm` |
+| `has_clash` | `has_clash` | *computed from 3D* | `has_inter_chain_clashes` |
+| `chain_ptm` | `chain_ptm` | `chains_ptm` | `per_chain_ptm` |
 
-    AF3 / Boltz-2 / Chai-1 (.json) --> Auto-detect & Unified Schema --> Configurable PASS / WARN / FAIL
-    .pdb / .cif 3D Structures -------> Heavy-Atom Distance QC (A) ----> CLI Table / JSON / SQLite / 3D Web UI
+## Key Capabilities
 
-## Features
-
-- **Unified multi-model schema (`schema.py`, `parsers.py`):** Auto-detects AlphaFold 3, Boltz-2, and Chai-1 confidence JSON files by inspecting keys (not filenames) and normalizes them into one `ConfidenceRecord`.
-- **Configurable QC gating (`rules.py`):** Produces `PASS` / `WARN` / `FAIL` verdicts with human-readable reasons, adjustable thresholds (`--iptm-pass`, `--iptm-warn`), and `--strict` exit codes for pipelines.
-- **Pure-Python 3D structural QC (`structure.py`):** Parses `.pdb` and `.cif` coordinates with zero external dependencies, computing inter-chain contacts (<= 5.0 A), steric clashes (< 2.0 A), minimum inter-chain distance, and mean B-factor / pLDDT.
-- **SQLite run history (`db.py`):** Persists QC results in a local SQLite database with parameterized SQL filtering (`status`, `model`, `min_iptm`).
-- **Interactive 3D Web Workbench (`web/index.html`):** Upload multiple `.pdb`, `.cif`, and `.json` files or fetch live from RCSB PDB (`1BRS`, `4HHB`). Includes 3Dmol.js Cartoon/Stick/Sphere viewer, tight-contact (green) and clash (red) overlays, distance histogram, per-chain B-factor/pLDDT chart, chain-pair contact heatmap, clickable hotspot zoom, EN/TR toggle, CSV export, and downloadable HTML report.
-- **Reproducible engineering:** `pytest` unit suite, **GitHub Actions CI** (Python 3.11 and 3.12), and a minimal `Dockerfile` verified with Podman/Docker.
+- **Configurable QC gating (`rules.py`):** Assigns `PASS` / `WARN` / `FAIL` verdicts with human-readable reasons, adjustable thresholds (`--iptm-pass`, `--iptm-warn`), and `--strict` exit codes for automated pipelines.
+- **Pure-Python 3D geometry QC (`structure.py`):** Zero-dependency `.pdb` / `.cif` coordinate parser measuring inter-chain heavy-atom contacts (<= 5.0 A), steric clashes (< 2.0 A), minimum distance, and mean B-factor / pLDDT.
+- **SQLite run history (`db.py`):** Parameterized SQL storage and filtering (`status`, `model`, `min_iptm`) across batch runs.
+- **Interactive 3D Web Workbench (`web/index.html`):** Upload multiple `.pdb` / `.cif` / `.json` files or fetch live from RCSB PDB (`1BRS`, `4HHB`). Features 3Dmol.js Cartoon/Stick/Sphere views, tight-contact (green) and clash (red) overlays, distance histogram, per-chain B-factor/pLDDT chart, chain-pair contact heatmap, clickable hotspot zoom, EN/TR UI toggle, CSV export, and downloadable HTML report.
+- **Reproducible engineering:** `pytest` suite, **GitHub Actions CI** (Python 3.11 & 3.12), and a minimal `Dockerfile` verified with Podman/Docker.
 
 ## Quick Start
 
@@ -47,19 +57,18 @@ Computational biology teams rarely trust a single structure predictor. They comp
     podman build -t cofold-qc:0.1.0 .
     podman run --rm -v "$PWD/data:/data:ro,Z" cofold-qc:0.1.0 check /data/samples/
 
-### Live Web Workbench
-
-Open [https://iremnures.github.io/cofold-qc/web/](https://iremnures.github.io/cofold-qc/web/) (or open `web/index.html` locally), click **Fetch PDB** (`1BRS`), or drop your own `.pdb` / `.cif` / `.json` files.
+*(Replace `podman` with `docker` if you use Docker.)*
 
 ## Validation & Limitations
 
-- **Experimental crystal validation (`data/samples/1BRS.pdb`):** Accurately parses **5,153 heavy atoms** across **6 chains (A-F)**, reporting **2,859 inter-chain contacts (<= 5.0 A)**, **0 steric clashes (< 2.0 A)**, minimum inter-chain distance **2.31 A**, and mean crystallographic B-factor **27.66 A^2**.
-- **B-factor vs. pLDDT:** Experimental X-ray crystal PDBs store thermal mobility in the B-factor column (lower = more ordered), whereas AlphaFold/Boltz/Chai outputs store per-atom `pLDDT` (higher = more confident). Always interpret this metric based on file origin.
-- **Screening heuristics:** Default `ipTM` (0.75 / 0.60), `pTM` (0.70 / 0.50), and clash (2.0 A) cutoffs are practical, configurable screening heuristics — not absolute biological ground truth.
+| Sample | Type | Heavy Atoms | Chains | Contacts (<= 5 A) | Clashes (< 2 A) | Min Dist (A) | Mean B / pLDDT |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `1BRS.pdb` | Experimental X-ray complex | 5,153 | A-F | 2,859 | 0 | 2.31 | 27.66 |
+| `clean_complex.pdb` | Positive control | 4 | A-B | 2 | 0 | 4.20 | 87.45 |
+| `clashing_complex.pdb` | Negative control (clash) | 4 | A-B | 3 | 1 | 1.03 | 64.12 |
 
-## Turkce Ozet
-
-**cofold-qc**, AlphaFold 3, Boltz-2 ve Chai-1 gibi es-katlama modellerinin `.pdb` / `.cif` yapi dosyalarini ve guven `.json` ciktilarini GPU gerektirmeden denetleyen hafif bir Python CLI araci ve etkilesimli 3B web calisma masasidir (EN / TR). Uc farkli modelin skor semalarini tek ortak formatta birlestirir, dogrudan 3B koordinatlardan sterik cakisma ve arayuz temaslarini olcer, sonuclari SQLite'a kaydeder; pytest, GitHub Actions CI ve Docker/Podman ile tekrarlanabilir sekilde calisir.
+- **B-factor vs. pLDDT:** Experimental X-ray PDBs store thermal mobility in the B-factor column (*lower = more ordered*), whereas AlphaFold/Boltz/Chai outputs store per-atom `pLDDT` (*higher = more confident*). Always interpret this value according to source file type.
+- **Screening heuristics:** Default `ipTM` (0.75 / 0.60), `pTM` (0.70 / 0.50), and clash (2.0 A) cutoffs are configurable practical screening heuristics, not absolute biological ground truth.
 
 ## License
 
