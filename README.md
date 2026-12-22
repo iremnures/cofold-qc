@@ -4,17 +4,19 @@
 
 **Lightweight quality control CLI & interactive 3D workbench for AlphaFold 3, Boltz-2, and Chai-1**
 
-[[https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml/badge.svg]](https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml)
-[https://img.shields.io/badge/python-3.10%2B-0f4c81]
-[https://img.shields.io/badge/container-Docker%20%7C%20Podman-2496ED]
-[https://img.shields.io/badge/license-MIT-1a7f37]
+<p align="center">
+  <a href="https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml"><img src="https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-0f4c81" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/container-Docker%20%7C%20Podman-2496ED" alt="Docker or Podman" />
+  <img src="https://img.shields.io/badge/license-MIT-1a7f37" alt="MIT License" />
+</p>
 
 **[Launch Live 3D Workbench](https://iremnures.github.io/cofold-qc/web/)** &nbsp;·&nbsp; **[Quick Start](#quick-start)** &nbsp;·&nbsp; **[Validation](#validation--limitations)**
 
 </div>
 
 <p align="center">
-  <img src="docs/assets/workbench.jpg" alt="cofold-qc interactive 3D protein QC workbench showing 1BRS barnase-barstar complex, contact distance histogram, and per-chain B-factor chart" width="920" />
+  <img src="docs/assets/workbench_en.jpg" alt="cofold-qc interactive 3D protein QC workbench showing 1BRS barnase-barstar complex, contact distance histogram, and per-chain B-factor chart" width="920" />
 </p>
 
 ## Why cofold-qc?
