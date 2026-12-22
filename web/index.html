@@ -836,6 +836,16 @@ document.getElementById("clearAll").addEventListener("click", () => {
 });
 
 applyLang();
+if (new URLSearchParams(window.location.search).get("demo") === "1brs") {
+  setStatus("Loading 1BRS demo...");
+  fetch("../data/samples/1BRS.pdb")
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.text();
+    })
+    .then((text) => addStructure("1BRS.pdb", text, "pdb"))
+    .catch((error) => setStatus(`Could not load 1BRS: ${error.message}. Try Fetch PDB.`));
+}
 </script>
 </body>
 </html>

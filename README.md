@@ -9,13 +9,15 @@ A command-line tool and interactive 3D viewer for quality control of co-folded p
   <img src="https://img.shields.io/badge/license-MIT-1a7f37" alt="MIT License" />
 </p>
 
-**Live 3D Viewer:** [https://iremnures.github.io/cofold-qc/web/](https://iremnures.github.io/cofold-qc/web/)
+**[Open 1BRS Demo](https://iremnures.github.io/cofold-qc/web/?demo=1brs)** · [3D Workbench](https://iremnures.github.io/cofold-qc/web/)
+
+[![1BRS structure and geometric QC in the cofold-qc workbench](docs/assets/1brs-viewer.png)](https://iremnures.github.io/cofold-qc/web/?demo=1brs)
 
 > *Note: The cover chains are illustrative design artwork. Live 3D structure inspection runs in the interactive viewer above using real `.pdb` / `.cif` coordinates.*
 
 ---
 
-## Real Complex Demo (`1BRS` — Barnase–Barstar)
+## Confidence QC — Example JSON Inputs
 
 Running the confidence CLI on the included multi-model sample summaries:
 
@@ -28,12 +30,18 @@ Running the confidence CLI on the included multi-model sample summaries:
     --------------------------------------------------------------------
     Summary: total=3  PASS=1  WARN=1  FAIL=1
 
-Running the 3D geometry check on the experimental **barnase–barstar** crystal complex (`data/samples/1BRS.pdb`):
+## Structure QC — Experimental Barnase–Barstar (1BRS)
+
+After installation, run the Python geometry check from the repository root:
+
+    python -c "from cofold_qc.structure import analyze_structure; print(analyze_structure('data/samples/1BRS.pdb'))"
+
+Geometry summary:
 
     File=1BRS.pdb | atoms=5153 | chains=['A', 'B', 'C', 'D', 'E', 'F']
     contacts=2859 | clashes=0 | min_d=2.31 A | mean_B=27.66
 
-**Scientific interpretation:** `1BRS` shows zero steric clashes and a minimum inter-chain distance of **2.31 Å**, consistent with tight polar/hydrogen-bond contacts across a real high-affinity interface; Chain C displays a higher mean crystallographic B-factor (**42.1 Å²**) than the other chains (`21.7–28.4 Å²`), indicating greater local thermal mobility.
+The geometry check reported a minimum inter-chain heavy-atom distance of 2.31 Å and flagged 0 pairs below the 2.0 Å clash cutoff. Chain C had the highest mean crystallographic B-factor (42.1 Å², compared with 21.7–28.4 Å² for the other chains).
 
 <img src="docs/assets/1brs_qc.svg" alt="1BRS distance distribution and per-chain B-factor QC summary" width="100%" />
 
