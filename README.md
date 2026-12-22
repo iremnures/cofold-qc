@@ -68,6 +68,15 @@ The geometry check reported a minimum inter-chain heavy-atom distance of 2.31 Å
 
 Replace `podman` with `docker` if you use Docker.
 
+### Nextflow Batch Pipeline (Optional)
+
+Run parallel QC across a folder of confidence JSONs and merge results into `results/qc_summary.csv`:
+
+    nextflow run pipelines/main.nf -c pipelines/nextflow.config
+    # Resume from cache or run inside the container:
+    nextflow run pipelines/main.nf -c pipelines/nextflow.config -resume
+    nextflow run pipelines/main.nf -c pipelines/nextflow.config -profile podman
+
 ### Interactive 3D Viewer
 
 Open [https://iremnures.github.io/cofold-qc/web/](https://iremnures.github.io/cofold-qc/web/) (or open `web/index.html` locally) to upload `.pdb` / `.cif` / `.json` files or fetch structures live from RCSB PDB (`1BRS`, `4HHB`). Supports Cartoon/Stick/Sphere views, tight-contact (`2.0–3.5 Å`) and clash (`< 2.0 Å`) overlays, chain-pair contact heatmap, clickable hotspot zoom, EN/TR toggle, CSV export, and downloadable HTML reports.

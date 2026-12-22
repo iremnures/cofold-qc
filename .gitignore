@@ -6,3 +6,9 @@ __pycache__/
 *.db
 LEARNING_LOG.md
 LEARNING_LOG.md
+
+# Nextflow runtime artifacts
+work/
+.nextflow/
+.nextflow.log*
+results/
