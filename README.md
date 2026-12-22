@@ -15,10 +15,6 @@
 
 </div>
 
-<p align="center">
-  <img src="docs/assets/workbench_en.jpg" alt="cofold-qc interactive 3D protein QC workbench showing 1BRS barnase-barstar complex, contact distance histogram, and per-chain B-factor chart" width="920" />
-</p>
-
 ## Why cofold-qc?
 
 Comparing protein complexes across **AlphaFold 3**, **Boltz-2**, and **Chai-1** creates three everyday bottlenecks: different confidence JSON schemas, missing steric-clash flags in some JSON summaries, and slow manual inspection. `cofold-qc` unifies all three into a single, CPU-only tool (no GPU required).
