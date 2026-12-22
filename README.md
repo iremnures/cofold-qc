@@ -1,81 +1,79 @@
-# cofold-qc
+<img src="docs/assets/cover.png" alt="Protein Complex QC — cofold-qc" width="100%" />
 
-[[https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml/badge.svg]](https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml)
-[https://img.shields.io/badge/python-3.10%2B-0f4c81]
-[https://img.shields.io/badge/container-Docker%20%7C%20Podman-2496ED]
-[https://img.shields.io/badge/license-MIT-1a7f37]
+A command-line tool and interactive 3D viewer for quality control of co-folded protein complexes from **AlphaFold 3**, **Boltz-2**, and **Chai-1**.
 
-Lightweight, zero-dependency Python CLI and interactive 3D web workbench for quality control of co-folding protein complex outputs (`.pdb` / `.cif` and confidence `.json`) from **AlphaFold 3**, **Boltz-2**, and **Chai-1**.
+<p>
+  <a href="https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml"><img src="https://github.com/iremnures/cofold-qc/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-0f4c81" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/container-Docker%20%7C%20Podman-2496ED" alt="Docker or Podman" />
+  <img src="https://img.shields.io/badge/license-MIT-1a7f37" alt="MIT License" />
+</p>
 
-**Live Demo:** [https://iremnures.github.io/cofold-qc/web/](https://iremnures.github.io/cofold-qc/web/)
+**Live 3D Viewer:** [https://iremnures.github.io/cofold-qc/web/](https://iremnures.github.io/cofold-qc/web/)
 
-[docs/assets/1brs_qc.svg]
+> *Note: The cover chains are illustrative design artwork. Live 3D structure inspection runs in the interactive viewer above using real `.pdb` / `.cif` coordinates.*
 
-## Overview
+---
 
-Comparing predicted protein complexes across AlphaFold 3, Boltz-2, and Chai-1 introduces three recurring issues: mismatched confidence JSON keys, missing steric-clash flags in some JSON outputs, and slow manual inspection. `cofold-qc` provides a fast, CPU-only tool to normalize confidence summaries, verify 3D inter-chain geometry directly from atomic coordinates, store runs in SQLite, and inspect structures interactively in the browser.
+## Real Complex Demo (`1BRS` — Barnase–Barstar)
 
-## Unified Confidence Schema
+Running the confidence CLI on the included multi-model sample summaries:
 
-`src/cofold_qc/parsers.py` detects the source model by inspecting JSON keys (not filenames) and normalizes outputs into one canonical `ConfidenceRecord`:
+    $ cofold-qc check data/samples/
+    FILE                     | MODEL  |   PTM |  IPTM | STATUS | REASONS
+    --------------------------------------------------------------------
+    af3_summary.json         | af3    |  0.84 |  0.78 | PASS   | all configured thresholds satisfied
+    boltz2_confidence.json   | boltz2 |  0.81 |  0.74 | WARN   | clash status missing from JSON; iptm 0.74 in gray zone (0.60-0.75)
+    chai1_scores.json        | chai1  |  0.71 |  0.54 | FAIL   | steric clash detected; iptm 0.54 < 0.60
+    --------------------------------------------------------------------
+    Summary: total=3  PASS=1  WARN=1  FAIL=1
 
-| Unified Field | AlphaFold 3 | Boltz-2 | Chai-1 |
-| :--- | :--- | :--- | :--- |
-| `overall_score` | `ranking_score` | `confidence_score` | `aggregate_score` |
-| `iptm` | `iptm` | `iptm` | `iptm` |
-| `ptm` | `ptm` | `ptm` | `ptm` |
-| `has_clash` | `has_clash` | *computed from 3D* | `has_inter_chain_clashes` |
-| `chain_ptm` | `chain_ptm` | `chains_ptm` | `per_chain_ptm` |
+Running the 3D geometry check on the experimental **barnase–barstar** crystal complex (`data/samples/1BRS.pdb`):
 
-## Installation & Usage
+    File=1BRS.pdb | atoms=5153 | chains=['A', 'B', 'C', 'D', 'E', 'F']
+    contacts=2859 | clashes=0 | min_d=2.31 A | mean_B=27.66
+
+**Scientific interpretation:** `1BRS` shows zero steric clashes and a minimum inter-chain distance of **2.31 Å**, consistent with tight polar/hydrogen-bond contacts across a real high-affinity interface; Chain C displays a higher mean crystallographic B-factor (**42.1 Å²**) than the other chains (`21.7–28.4 Å²`), indicating greater local thermal mobility.
+
+<img src="docs/assets/1brs_qc.svg" alt="1BRS distance distribution and per-chain B-factor QC summary" width="100%" />
+
+---
+
+## Quickstart
 
 ### Local CLI & Tests
 
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -e . pytest
-
     pytest -v
     cofold-qc check data/samples/
-    cofold-qc check data/samples/ --iptm-pass 0.70 --format json
 
 ### Container (Docker or Podman)
 
     podman build -t cofold-qc:0.1.0 .
     podman run --rm -v "$PWD/data:/data:ro,Z" cofold-qc:0.1.0 check /data/samples/
 
-Replace `podman` with `docker` if using Docker.
+Replace `podman` with `docker` if you use Docker.
 
-### Web Workbench
+### Interactive 3D Viewer
 
-Open [https://iremnures.github.io/cofold-qc/web/](https://iremnures.github.io/cofold-qc/web/) or open `web/index.html` locally to drag and drop `.pdb`, `.cif`, and `.json` files or fetch structures live from RCSB PDB (`1BRS`, `4HHB`). Features include:
+Open [https://iremnures.github.io/cofold-qc/web/](https://iremnures.github.io/cofold-qc/web/) (or open `web/index.html` locally) to upload `.pdb` / `.cif` / `.json` files or fetch structures live from RCSB PDB (`1BRS`, `4HHB`). Supports Cartoon/Stick/Sphere views, tight-contact (`2.0–3.5 Å`) and clash (`< 2.0 Å`) overlays, chain-pair contact heatmap, clickable hotspot zoom, EN/TR toggle, CSV export, and downloadable HTML reports.
 
-- **3Dmol.js viewer** (Cartoon / Stick / Sphere, colored by Chain or B-factor/pLDDT)
-- **Contact overlays** for tight interface links (`2.0-3.5 A`) and steric clashes (`< 2.0 A`)
-- **Charts & diagnostics**: distance distribution, per-chain mean B-factor/pLDDT, chain-pair contact heatmap, and clickable hotspot table
-- **Export**: bilingual UI (`EN` / `TR`), CSV export, and downloadable HTML report
+---
 
-## Validation & Limitations
+## QC Checks Reference
 
-| Sample | Source Type | Heavy Atoms | Chains | Contacts (<= 5 A) | Clashes (< 2 A) | Min Dist (A) | Mean B / pLDDT |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `1BRS.pdb` | Experimental X-ray | 5,153 | A-F | 2,859 | 0 | 2.31 | 27.66 |
-| `clean_complex.pdb` | Positive control | 4 | A-B | 2 | 0 | 4.20 | 87.45 |
-| `clashing_complex.pdb` | Negative control | 4 | A-B | 3 | 1 | 1.03 | 64.12 |
+| Check | What it measures | How to read it | Default threshold |
+| :--- | :--- | :--- | :--- |
+| **`ipTM`** | Interface confidence between chains | Higher = more reliable binding geometry | `PASS >= 0.75` · `WARN 0.60–0.75` · `FAIL < 0.60` |
+| **`pTM`** | Global complex fold confidence | Higher = more reliable overall shape | `PASS >= 0.70` · `WARN 0.50–0.70` · `FAIL < 0.50` |
+| **`has_clash` (JSON)** | Model-reported steric clash flag | `True` flags overlap; `missing` triggers geometry check | `True -> FAIL` · `None -> WARN` |
+| **Inter-chain contacts (3D)** | Heavy-atom pairs across chains | `0` indicates non-interacting chains | `<= 5.0 Å` (`2.0–3.5 Å` tight) |
+| **Steric clashes (3D)** | Physically overlapping heavy atoms | `> 0` indicates impossible atomic overlap | `< 2.0 Å -> FAIL` |
+| **B-factor / `pLDDT`** | Crystal mobility or predicted confidence | X-ray B: *lower = ordered* · AF `pLDDT`: *higher = confident* | Informational (per-chain mean) |
 
-- **B-factor vs. pLDDT:** Experimental X-ray PDBs store thermal displacement in the B-factor column (*lower = more ordered*), whereas AlphaFold/Boltz/Chai predictions store per-atom `pLDDT` (*higher = more confident*).
-- **Heuristic thresholds:** Default `ipTM` (`0.75` / `0.60`), `pTM` (`0.70` / `0.50`), and clash (`2.0 A`) cutoffs are configurable screening heuristics, not absolute biological ground truth.
-
-## Project Structure
-
-    .github/workflows/ci.yml   # GitHub Actions CI (Python 3.11 & 3.12)
-    data/samples/              # Sample JSONs, controls, and 1BRS.pdb
-    docs/assets/1brs_qc.svg    # Generated benchmark figure
-    src/cofold_qc/             # schema, parsers, rules, structure, db, report, cli
-    tests/test_qc.py           # Automated pytest suite
-    web/index.html             # Interactive 3D QC workbench (EN/TR)
-    Dockerfile                 # Python 3.12-slim container
-    pyproject.toml             # Package metadata & CLI entrypoint
+Default thresholds are configurable screening heuristics (`--iptm-pass`, `--iptm-warn`), not absolute biological ground truth.
 
 ## License
 
