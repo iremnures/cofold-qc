@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>cofold-qc · Structural QC Workbench</title>
+<script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --ink: #14181f;
+    --muted: #5a6472;
+    --border: #e1e5eb;
+    --accent: #0f4c81;
+    --pass-bg: #e7f6ec;
+    --pass-ink: #116329;
+    --warn-bg: #fff4e0;
+    --warn-ink: #9a5700;
+    --fail-bg: #fdecec;
+    --fail-ink: #a40e26;
+    --good-line: #1a7f37;
+    --bad-line: #cf222e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 22px 20px 56px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px;
+  }
+  header h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  header .sub { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .header-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .toolbar { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-bottom: 12px; }
+  .dropzone {
+    background: var(--surface); border: 1.5px dashed #b9c3d0; border-radius: 8px;
+    padding: 13px 16px; font-size: 13px; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .dropzone.drag { border-color: var(--accent); background: #f0f5fa; color: var(--ink); }
+  .fetch-box {
+    display: flex; gap: 8px; align-items: center; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+  }
+  .fetch-box input {
+    width: 96px; border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 8px; font-size: 13px; font-family: ui-monospace, monospace; text-transform: uppercase;
+  }
+  button.btn {
+    background: #fff; border: 1px solid var(--border); color: var(--ink);
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  button.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.btn.good.active { background: var(--good-line); border-color: var(--good-line); color: #fff; }
+  button.btn.bad.active { background: var(--bad-line); border-color: var(--bad-line); color: #fff; }
+  .status-msg { font-size: 12px; color: var(--muted); margin-bottom: 14px; min-height: 18px; font-family: ui-monospace, monospace; }
+  .main-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 14px; border-bottom: 1px solid var(--border); background: #fafbfc;
+  }
+  .panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody tr.selected { background: #eef4fa; }
+  td.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; }
+  .badge.PASS { background: var(--pass-bg); color: var(--pass-ink); }
+  .badge.WARN { background: var(--warn-bg); color: var(--warn-ink); }
+  .badge.FAIL { background: var(--fail-bg); color: var(--fail-ink); }
+  #viewer { width: 100%; height: 420px; position: relative; background: #fff; }
+  .viewer-meta {
+    padding: 9px 14px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted);
+    display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .chart-body { padding: 14px; min-height: 210px; display: flex; align-items: center; justify-content: center; }
+  .empty { padding: 22px 16px; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  @media (max-width: 980px) {
+    .toolbar, .main-grid, .charts-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>cofold-qc &nbsp;·&nbsp; <span data-i18n="title">Structural QC Workbench</span></h1>
+      <div class="sub" data-i18n="subtitle">Upload .pdb / .cif structures and AF3 / Boltz-2 / Chai-1 .json confidence files</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn active" id="langEn">EN</button>
+      <button class="btn" id="langTr">TR</button>
+      <button class="btn primary" id="downloadReport" data-i18n="genReport">Download Report</button>
+      <button class="btn" id="exportCsv">CSV</button>
+      <button class="btn" id="clearAll" data-i18n="clear">Clear</button>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="dropzone" id="dropzone">
+      <span data-i18n="dropHint">Drop .pdb / .cif / .json files here or click to browse (multi-select supported)</span>
+      <input type="file" id="fileInput" accept=".pdb,.cif,.mmcif,.json" multiple hidden />
+    </div>
+    <div class="fetch-box">
+      <input type="text" id="pdbIdInput" value="1BRS" maxlength="6" placeholder="PDB ID" />
+      <button class="btn primary" id="fetchBtn" data-i18n="fetch">Fetch PDB</button>
+    </div>
+  </section>
+
+  <div class="status-msg" id="statusMsg"></div>
+
+  <div class="main-grid">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span data-i18n="structTableTitle">3D Structure QC</span> (<span id="rowCount">0</span>)</h2>
+          <span style="font-size:11px; color:var(--muted);" data-i18n="cutoffHint">Contacts &le; 5.0 Å · Clash &lt; 2.0 Å</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colFile">Structure</th>
+                <th data-i18n="colChains">Chains</th>
+                <th data-i18n="colAtoms">Atoms</th>
+                <th data-i18n="colContacts">Contacts</th>
+                <th data-i18n="colClashes">Clashes</th>
+                <th>Min d (Å)</th>
+                <th>B / pLDDT</th>
+                <th data-i18n="colStatus">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span data-i18n="jsonTableTitle">Confidence JSON QC (AF3 / Boltz-2 / Chai-1)</span> (<span id="jsonCount">0</span>)</h2>
+          <span style="font-size:11px; color:var(--muted);">ipTM PASS &ge; 0.75 · WARN 0.60–0.75</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colFile">File</th>
+                <th data-i18n="colModel">Model</th>
+                <th>pTM</th>
+                <th>ipTM</th>
+                <th data-i18n="colScore">Score</th>
+                <th data-i18n="colStatus">Status</th>
+                <th data-i18n="colReasons">Reasons</th>
+              </tr>
+            </thead>
+            <tbody id="jsonBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="viewerTitle" data-i18n="viewerTitle">3D Structure Viewer</h2>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn active" data-rep="cartoon">Cartoon</button>
+          <button class="btn" data-rep="stick">Stick</button>
+          <button class="btn" data-rep="sphere">Sphere</button>
+          <button class="btn active" id="colorChain">Chain</button>
+          <button class="btn" id="colorB">B / pLDDT</button>
+        </div>
+      </div>
+      <div style="padding:8px 14px; border-bottom:1px solid var(--border); display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:#fff;">
+        <button class="btn good active" id="toggleReliable" data-i18n="showReliable">Reliable (2.0–3.5 Å)</button>
+        <button class="btn bad active" id="toggleClashes" data-i18n="showClashes">Clashes (&lt; 2.0 Å)</button>
+        <span class="legend">
+          <span><i class="dot" style="background:var(--good-line);"></i><span data-i18n="legGood">Tight contact</span></span>
+          <span><i class="dot" style="background:var(--bad-line);"></i><span data-i18n="legBad">Steric clash</span></span>
+        </span>
+      </div>
+      <div id="viewer"></div>
+      <div class="viewer-meta">
+        <span id="viewerStats"></span>
+        <span data-i18n="dragHint">Drag to rotate · Scroll to zoom</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="charts-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2 data-i18n="chartDistTitle">Inter-chain Distance Distribution</h2>
+        <span class="legend">
+          <span><i class="dot" style="background:var(--bad-line);"></i>&lt;2 Å</span>
+          <span><i class="dot" style="background:var(--good-line);"></i>2–3.5 Å</span>
+          <span><i class="dot" style="background:#0f4c81;"></i>3.5–5 Å</span>
+        </span>
+      </div>
+      <div class="chart-body" id="distChart"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 data-i18n="chartChainTitle">Per-Chain Mean B-factor / pLDDT</h2>
+        <span style="font-size:11px; color:var(--muted);" data-i18n="bfactorNote">Crystal B: lower = ordered · AF pLDDT: higher = confident</span>
+      </div>
+      <div class="chart-body" id="chainChart"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    title: "Structural QC Workbench",
+    subtitle: "Upload .pdb / .cif structures and AF3 / Boltz-2 / Chai-1 .json confidence files",
+    genReport: "Download Report",
+    clear: "Clear",
+    dropHint: "Drop .pdb / .cif / .json files here or click to browse (multi-select supported)",
+    fetch: "Fetch PDB",
+    structTableTitle: "3D Structure QC",
+    cutoffHint: "Contacts ≤ 5.0 Å · Clash < 2.0 Å",
+    jsonTableTitle: "Confidence JSON QC (AF3 / Boltz-2 / Chai-1)",
+    colFile: "Structure",
+    colChains: "Chains",
+    colAtoms: "Atoms",
+    colContacts: "Contacts",
+    colClashes: "Clashes",
+    colStatus: "Status",
+    colModel: "Model",
+    colScore: "Score",
+    colReasons: "Reasons",
+    viewerTitle: "3D Structure Viewer",
+    showReliable: "Reliable (2.0–3.5 Å)",
+    showClashes: "Clashes (< 2.0 Å)",
+    legGood: "Tight contact",
+    legBad: "Steric clash",
+    dragHint: "Drag to rotate · Scroll to zoom",
+    chartDistTitle: "Inter-chain Distance Distribution",
+    chartChainTitle: "Per-Chain Mean B-factor / pLDDT",
+    bfactorNote: "Crystal B: lower = ordered · AF pLDDT: higher = confident",
+    noStruct: "No structures loaded yet.",
+    noJson: "No confidence JSON files loaded yet.",
+    selectStruct: "Select a structure from the table.",
+    ready: "Ready. Click \"Fetch PDB\" (1BRS) or drop local .pdb / .cif / .json files.",
+    reportHeading: "cofold-qc Bilingual Structural QC Report",
+    disclaimer: "Note: Thresholds are configurable screening heuristics, not absolute biological truth."
+  },
+  tr: {
+    title: "Yapısal QC Çalışma Masası",
+    subtitle: ".pdb / .cif yapı dosyalarını ve AF3 / Boltz-2 / Chai-1 .json güven dosyalarını yükle",
+    genReport: "Rapor İndir",
+    clear: "Temizle",
+    dropHint: ".pdb / .cif / .json dosyalarını buraya bırak veya seçmek için tıkla (çoklu seçim açık)",
+    fetch: "PDB Getir",
+    structTableTitle: "3B Yapı QC Sonuçları",
+    cutoffHint: "Temas ≤ 5.0 Å · Çakışma < 2.0 Å",
+    jsonTableTitle: "Güven JSON QC (AF3 / Boltz-2 / Chai-1)",
+    colFile: "Yapı",
+    colChains: "Zincir",
+    colAtoms: "Atom",
+    colContacts: "Temas",
+    colClashes: "Çakışma",
+    colStatus: "Durum",
+    colModel: "Model",
+    colScore: "Skor",
+    colReasons: "Gerekçeler",
+    viewerTitle: "3B Yapı Görüntüleyici",
+    showReliable: "Güvenilir (2.0–3.5 Å)",
+    showClashes: "Riskli / Çakışma (< 2.0 Å)",
+    legGood: "Sıkı temas",
+    legBad: "Sterik çakışma",
+    dragHint: "Döndürmek için sürükle · Yakınlaştırmak için kaydır",
+    chartDistTitle: "Zincirler Arası Mesafe Dağılımı",
+    chartChainTitle: "Zincir Bazlı Ortalama B-factor / pLDDT",
+    bfactorNote: "Kristal B: düşük = düzenli · AF pLDDT: yüksek = güvenli",
+    noStruct: "Henüz yapı yüklenmedi.",
+    noJson: "Henüz güven JSON dosyası yüklenmedi.",
+    selectStruct: "Tablodan bir yapı seç.",
+    ready: "Hazır. \"PDB Getir\" (1BRS) düğmesine bas veya bilgisayarından .pdb / .cif / .json bırak.",
+    reportHeading: "cofold-qc Çift Dilli Yapısal QC Raporu",
+    disclaimer: "Not: Eşik değerleri yapılandırılabilir tarama ölçütleridir, mutlak biyolojik gerçek değildir."
+  }
+};
+
+let lang = "en";
+const items = [];
+const jsonItems = [];
+let selectedIdx = -1;
+let repMode = "cartoon";
+let colorMode = "chain";
+let showReliable = true;
+let showClashes = true;
+const viewer = $3Dmol.createViewer("viewer", { backgroundColor: "white" });
+
+function t(key) { return I18N[lang][key] || key; }
+function setStatus(msg) { document.getElementById("statusMsg").textContent = msg; }
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (I18N[lang][k]) el.textContent = I18N[lang][k];
+  });
+  document.getElementById("langEn").classList.toggle("active", lang === "en");
+  document.getElementById("langTr").classList.toggle("active", lang === "tr");
+  renderTables();
+  renderCharts();
+  if (selectedIdx < 0) setStatus(t("ready"));
+}
+
+function parseAtoms(text, format) {
+  const atoms = [];
+  const lines = text.split(/\r?\n/);
+  if (format === "pdb") {
+    for (const line of lines) {
+      if (!line.startsWith("ATOM  ") && !line.startsWith("HETATM")) continue;
+      const chain = (line.slice(21, 22).trim() || "?");
+      const x = parseFloat(line.slice(30, 38));
+      const y = parseFloat(line.slice(38, 46));
+      const z = parseFloat(line.slice(46, 54));
+      const b = parseFloat(line.slice(60, 66)) || 0;
+      const el = (line.slice(76, 78).trim() || line.slice(12, 16).trim().slice(0, 1)).toUpperCase();
+      if (!Number.isFinite(x) || el === "H") continue;
+      atoms.push({ chain, x, y, z, b });
+    }
+  } else {
+    let headers = [], inSite = false;
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) { if (inSite && atoms.length) break; continue; }
+      if (line === "loop_") { headers = []; inSite = false; continue; }
+      if (line.startsWith("_atom_site.")) { inSite = true; headers.push(line.split(".")[1]); continue; }
+      if (inSite && headers.length) {
+        if (!line.startsWith("ATOM") && !line.startsWith("HETATM")) break;
+        const p = line.split(/\s+/);
+        const row = Object.fromEntries(headers.map((h, i) => [h, p[i]]));
+        const el = (row.type_symbol || "C").toUpperCase();
+        if (el === "H") continue;
+        const x = parseFloat(row.Cartn_x), y = parseFloat(row.Cartn_y), z = parseFloat(row.Cartn_z);
+        if (!Number.isFinite(x)) continue;
+        atoms.push({ chain: row.auth_asym_id || row.label_asym_id || "?", x, y, z, b: parseFloat(row.B_iso_or_equiv || "0") || 0 });
+      }
+    }
+  }
+  return atoms;
+}
+
+function analyzeAtoms(atoms, clashCut = 2.0, tightCut = 3.5, contactCut = 5.0) {
+  const chains = [...new Set(atoms.map(a => a.chain))].sort();
+  const chainStats = {};
+  for (const c of chains) chainStats[c] = { sum: 0, n: 0 };
+  for (const a of atoms) { chainStats[a.chain].sum += a.b; chainStats[a.chain].n++; }
+  const chainMeanB = chains.map(c => ({ chain: c, mean: chainStats[c].sum / chainStats[c].n }));
+
+  const cell = contactCut;
+  const grid = new Map();
+  const key = (cx, cy, cz) => `${cx},${cy},${cz}`;
+  for (const a of atoms) {
+    const k = key(Math.floor(a.x / cell), Math.floor(a.y / cell), Math.floor(a.z / cell));
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(a);
+  }
+
+  let contacts = 0, clashes = 0, minDist = Infinity;
+  const bins = [0, 0, 0]; // <2, 2-3.5, 3.5-5
+  const clashPairs = [];
+  const tightPairs = [];
+  const contactSq = contactCut * contactCut;
+
+  for (const a of atoms) {
+    const cx = Math.floor(a.x / cell), cy = Math.floor(a.y / cell), cz = Math.floor(a.z / cell);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          const bucket = grid.get(key(cx + dx, cy + dy, cz + dz));
+          if (!bucket) continue;
+          for (const b of bucket) {
+            if (b.chain <= a.chain) continue;
+            const d2 = (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
+            if (d2 > contactSq) continue;
+            const d = Math.sqrt(d2);
+            contacts++;
+            if (d < minDist) minDist = d;
+            if (d < clashCut) {
+              clashes++; bins[0]++;
+              if (clashPairs.length < 150) clashPairs.push({ a, b, d });
+            } else if (d <= tightCut) {
+              bins[1]++;
+              tightPairs.push({ a, b, d });
+            } else {
+              bins[2]++;
+            }
+          }
+        }
+      }
+    }
+  }
+  tightPairs.sort((p, q) => p.d - q.d);
+  const meanB = atoms.length ? atoms.reduce((s, a) => s + a.b, 0) / atoms.length : null;
+  return {
+    chains, chainMeanB, atomCount: atoms.length, contacts, clashes,
+    bins, clashPairs, tightPairs: tightPairs.slice(0, 120),
+    minDist: Number.isFinite(minDist) ? minDist : null,
+    meanB, status: clashes > 0 ? "FAIL" : "PASS"
+  };
+}
+
+function parseConfidenceJson(name, text) {
+  const data = JSON.parse(text);
+  let model = null, score = null, hasClash = null;
+  if ("ranking_score" in data || "fraction_disordered" in data) {
+    model = "af3"; score = data.ranking_score; hasClash = data.has_clash != null ? Boolean(data.has_clash) : null;
+  } else if ("confidence_score" in data || "chains_ptm" in data) {
+    model = "boltz2"; score = data.confidence_score; hasClash = null;
+  } else if ("aggregate_score" in data || "has_inter_chain_clashes" in data) {
+    model = "chai1"; score = data.aggregate_score; hasClash = data.has_inter_chain_clashes != null ? Boolean(data.has_inter_chain_clashes) : null;
+  } else {
+    throw new Error("Unrecognized JSON schema (expected AF3 / Boltz-2 / Chai-1).");
+  }
+  const failed = [], warns = [];
+  if (hasClash === true) failed.push("steric clash");
+  else if (hasClash === null) warns.push("clash missing");
+  if (typeof data.iptm === "number") {
+    if (data.iptm < 0.60) failed.push(`iptm ${data.iptm.toFixed(2)} < 0.60`);
+    else if (data.iptm < 0.75) warns.push(`iptm ${data.iptm.toFixed(2)} gray zone`);
+  }
+  const status = failed.length ? "FAIL" : (warns.length ? "WARN" : "PASS");
+  const reasons = failed.length ? failed.concat(warns) : (warns.length ? warns : ["thresholds satisfied"]);
+  return { name, model, ptm: data.ptm ?? null, iptm: data.iptm ?? null, score, status, reasons };
+}
+
+function addStructure(name, text, format) {
+  const atoms = parseAtoms(text, format);
+  if (!atoms.length) { setStatus(`No heavy atoms found in ${name}.`); return; }
+  const qc = analyzeAtoms(atoms);
+  items.push({ name, format, text, ...qc });
+  selectedIdx = items.length - 1;
+  renderTables();
+  renderViewer();
+  renderCharts();
+  setStatus(`${name}: ${qc.atomCount} atoms, ${qc.chains.length} chains, ${qc.contacts} contacts, ${qc.clashes} clashes.`);
+}
+
+function renderTables() {
+  document.getElementById("rowCount").textContent = items.length;
+  const tbody = document.getElementById("tableBody");
+  if (!items.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">${t("noStruct")}</td></tr>`;
+  } else {
+    tbody.innerHTML = items.map((it, i) => `
+      <tr class="${i === selectedIdx ? "selected" : ""}" data-idx="${i}">
+        <td class="num">${it.name}</td>
+        <td class="num">${it.chains.join(",")}</td>
+        <td class="num">${it.atomCount}</td>
+        <td class="num">${it.contacts}</td>
+        <td class="num">${it.clashes}</td>
+        <td class="num">${it.minDist !== null ? it.minDist.toFixed(2) : "—"}</td>
+        <td class="num">${it.meanB !== null ? it.meanB.toFixed(2) : "—"}</td>
+        <td><span class="badge ${it.status}">${it.status}</span></td>
+      </tr>
+    `).join("");
+    tbody.querySelectorAll("tr[data-idx]").forEach(tr => {
+      tr.addEventListener("click", () => {
+        selectedIdx = Number(tr.dataset.idx);
+        renderTables();
+        renderViewer();
+        renderCharts();
+      });
+    });
+  }
+
+  document.getElementById("jsonCount").textContent = jsonItems.length;
+  const jbody = document.getElementById("jsonBody");
+  if (!jsonItems.length) {
+    jbody.innerHTML = `<tr><td colspan="7" class="empty">${t("noJson")}</td></tr>`;
+  } else {
+    jbody.innerHTML = jsonItems.map(j => `
+      <tr>
+        <td class="num">${j.name}</td>
+        <td>${j.model}</td>
+        <td class="num">${j.ptm !== null ? j.ptm.toFixed(2) : "—"}</td>
+        <td class="num">${j.iptm !== null ? j.iptm.toFixed(2) : "—"}</td>
+        <td class="num">${j.score !== null ? j.score.toFixed(2) : "—"}</td>
+        <td><span class="badge ${j.status}">${j.status}</span></td>
+        <td>${j.reasons.join("; ")}</td>
+      </tr>
+    `).join("");
+  }
+}
+
+function renderViewer() {
+  viewer.clear();
+  if (selectedIdx < 0 || !items[selectedIdx]) {
+    document.getElementById("viewerTitle").textContent = t("viewerTitle");
+    document.getElementById("viewerStats").textContent = t("selectStruct");
+    viewer.render();
+    return;
+  }
+  const it = items[selectedIdx];
+  document.getElementById("viewerTitle").textContent = `${t("viewerTitle")} · ${it.name}`;
+  document.getElementById("viewerStats").textContent =
+    `${it.atomCount} atoms · ${it.contacts} contacts · ${it.clashes} clashes · ${it.tightPairs.length} tight links shown`;
+
+  viewer.addModel(it.text, it.format === "cif" ? "cif" : "pdb");
+  const styleObj = {};
+  if (colorMode === "chain") styleObj[repMode] = { colorscheme: "chain" };
+  else styleObj[repMode] = { colorscheme: { prop: "b", gradient: "roygb", min: 10, max: 90 } };
+  viewer.setStyle({}, styleObj);
+
+  if (showReliable) {
+    for (const p of it.tightPairs) {
+      viewer.addCylinder({
+        start: { x: p.a.x, y: p.a.y, z: p.a.z },
+        end: { x: p.b.x, y: p.b.y, z: p.b.z },
+        radius: 0.08, color: "#1a7f37", dashed: true, fromCap: 1, toCap: 1
+      });
+    }
+  }
+  if (showClashes) {
+    for (const p of it.clashPairs) {
+      viewer.addCylinder({
+        start: { x: p.a.x, y: p.a.y, z: p.a.z },
+        end: { x: p.b.x, y: p.b.y, z: p.b.z },
+        radius: 0.14, color: "#cf222e", fromCap: 1, toCap: 1
+      });
+      viewer.addSphere({ center: { x: p.a.x, y: p.a.y, z: p.a.z }, radius: 0.45, color: "#cf222e", opacity: 0.65 });
+      viewer.addSphere({ center: { x: p.b.x, y: p.b.y, z: p.b.z }, radius: 0.45, color: "#cf222e", opacity: 0.65 });
+    }
+  }
+  viewer.zoomTo();
+  viewer.render();
+}
+
+function makeBarSvg(data, height = 175) {
+  const maxVal = Math.max(1, ...data.map(d => d.val));
+  const w = 480, padL = 36, padB = 30, padT = 18;
+  const plotW = w - padL - 16, plotH = height - padB - padT;
+  const bw = Math.min(72, (plotW / data.length) * 0.58);
+  const step = plotW / data.length;
+  const bars = data.map((d, i) => {
+    const h = (d.val / maxVal) * plotH;
+    const x = padL + i * step + (step - bw) / 2;
+    const y = padT + (plotH - h);
+    return `
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" rx="3" fill="${d.color}" />
+      <text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="11" fill="#14181f" font-family="ui-monospace, monospace">${d.labelVal ?? d.val}</text>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${height - 10}" text-anchor="middle" font-size="11" fill="#5a6472">${d.label}</text>
+    `;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} ${height}" width="100%" style="max-width:520px;">
+    <line x1="${padL}" y1="${padT + plotH}" x2="${w - 10}" y2="${padT + plotH}" stroke="#d0d7de" />
+    ${bars}
+  </svg>`;
+}
+
+function renderCharts() {
+  const distEl = document.getElementById("distChart");
+  const chainEl = document.getElementById("chainChart");
+  if (selectedIdx < 0 || !items[selectedIdx]) {
+    distEl.innerHTML = `<div class="empty">${t("selectStruct")}</div>`;
+    chainEl.innerHTML = `<div class="empty">${t("selectStruct")}</div>`;
+    return;
+  }
+  const it = items[selectedIdx];
+  distEl.innerHTML = makeBarSvg([
+    { label: "< 2.0 Å (Clash)", val: it.bins[0], color: "#cf222e" },
+    { label: "2.0–3.5 Å (Tight)", val: it.bins[1], color: "#1a7f37" },
+    { label: "3.5–5.0 Å (Contact)", val: it.bins[2], color: "#0f4c81" }
+  ]);
+  chainEl.innerHTML = makeBarSvg(
+    it.chainMeanB.map(c => ({
+      label: `Chain ${c.chain}`,
+      val: Number(c.mean.toFixed(1)),
+      labelVal: c.mean.toFixed(1),
+      color: "#0f4c81"
+    }))
+  );
+}
+
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+dropzone.addEventListener("click", () => fileInput.click());
+dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("drag"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop", e => { e.preventDefault(); dropzone.classList.remove("drag"); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener("change", e => handleFiles(e.target.files));
+
+function handleFiles(fileList) {
+  for (const file of fileList) {
+    const ext = file.name.split(".").pop().toLowerCase();
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (ext === "json") {
+        try {
+          jsonItems.push(parseConfidenceJson(file.name, reader.result));
+          renderTables();
+          setStatus(`Loaded confidence JSON: ${file.name}`);
+        } catch (err) { setStatus(`JSON error (${file.name}): ${err.message}`); }
+      } else {
+        addStructure(file.name, reader.result, (ext === "cif" || ext === "mmcif") ? "cif" : "pdb");
+      }
+    };
+    reader.readAsText(file);
+  }
+}
+
+document.getElementById("fetchBtn").addEventListener("click", async () => {
+  const id = document.getElementById("pdbIdInput").value.trim().toUpperCase();
+  if (!id) return;
+  setStatus(`Fetching ${id} from RCSB PDB...`);
+  try {
+    const res = await fetch(`https://files.rcsb.org/download/${id}.pdb`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    addStructure(`${id}.pdb`, await res.text(), "pdb");
+  } catch (err) { setStatus(`Failed to fetch ${id}: ${err.message}`); }
+});
+
+document.querySelectorAll("[data-rep]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-rep]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    repMode = btn.dataset.rep;
+    renderViewer();
+  });
+});
+document.getElementById("colorChain").addEventListener("click", () => {
+  colorMode = "chain";
+  document.getElementById("colorChain").classList.add("active");
+  document.getElementById("colorB").classList.remove("active");
+  renderViewer();
+});
+document.getElementById("colorB").addEventListener("click", () => {
+  colorMode = "b";
+  document.getElementById("colorB").classList.add("active");
+  document.getElementById("colorChain").classList.remove("active");
+  renderViewer();
+});
+document.getElementById("toggleReliable").addEventListener("click", e => {
+  showReliable = !showReliable; e.currentTarget.classList.toggle("active", showReliable); renderViewer();
+});
+document.getElementById("toggleClashes").addEventListener("click", e => {
+  showClashes = !showClashes; e.currentTarget.classList.toggle("active", showClashes); renderViewer();
+});
+document.getElementById("langEn").addEventListener("click", () => { lang = "en"; applyLang(); });
+document.getElementById("langTr").addEventListener("click", () => { lang = "tr"; applyLang(); });
+
+document.getElementById("exportCsv").addEventListener("click", () => {
+  if (!items.length) return;
+  const header = "structure,chains,atoms,contacts,clashes,min_dist_A,mean_b_or_plddt,status";
+  const rows = items.map(it => `${it.name},"${it.chains.join(";")}",${it.atomCount},${it.contacts},${it.clashes},${it.minDist ?? ""},${it.meanB ?? ""},${it.status}`);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([[header, ...rows].join("\n")], { type: "text/csv" }));
+  a.download = "cofold_qc_report.csv";
+  a.click();
+});
+
+document.getElementById("downloadReport").addEventListener("click", () => {
+  const sRows = items.map(it => `<tr><td>${it.name}</td><td>${it.chains.join(",")}</td><td>${it.atomCount}</td><td>${it.contacts}</td><td>${it.clashes}</td><td>${it.minDist?.toFixed(2) ?? "—"}</td><td>${it.meanB?.toFixed(2) ?? "—"}</td><td>${it.status}</td></tr>`).join("");
+  const jRows = jsonItems.map(j => `<tr><td>${j.name}</td><td>${j.model}</td><td>${j.ptm?.toFixed(2) ?? "—"}</td><td>${j.iptm?.toFixed(2) ?? "—"}</td><td>${j.score?.toFixed(2) ?? "—"}</td><td>${j.status}</td><td>${j.reasons.join("; ")}</td></tr>`).join("");
+  const chartA = document.getElementById("distChart").innerHTML;
+  const chartB = document.getElementById("chainChart").innerHTML;
+  const repHtml = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="UTF-8"><title>${t("reportHeading")}</title>
+  <style>body{font-family:system-ui,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#14181f}table{width:100%;border-collapse:collapse;margin:12px 0 24px;font-size:13px}th,td{border:1px solid #d0d7de;padding:8px;text-align:left}th{background:#f6f8fa}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.note{font-size:12px;color:#5a6472;margin-top:24px}</style>
+  </head><body><h1>${t("reportHeading")}</h1><p>${new Date().toISOString()}</p>
+  <h2>${t("structTableTitle")}</h2><table><tr><th>Structure</th><th>Chains</th><th>Atoms</th><th>Contacts</th><th>Clashes</th><th>Min d (Å)</th><th>Mean B/pLDDT</th><th>Status</th></tr>${sRows || "<tr><td colspan='8'>—</td></tr>"}</table>
+  <h2>${t("jsonTableTitle")}</h2><table><tr><th>File</th><th>Model</th><th>pTM</th><th>ipTM</th><th>Score</th><th>Status</th><th>Reasons</th></tr>${jRows || "<tr><td colspan='7'>—</td></tr>"}</table>
+  <div class="grid"><div><h3>${t("chartDistTitle")}</h3>${chartA}</div><div><h3>${t("chartChainTitle")}</h3>${chartB}</div></div>
+  <p class="note">${I18N.en.disclaimer}<br>${I18N.tr.disclaimer}</p></body></html>`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([repHtml], { type: "text/html" }));
+  a.download = `cofold_qc_report_${lang}.html`;
+  a.click();
+});
+
+document.getElementById("clearAll").addEventListener("click", () => {
+  items.length = 0; jsonItems.length = 0; selectedIdx = -1;
+  renderTables(); renderViewer(); renderCharts(); setStatus(t("ready"));
+});
+
+applyLang();
+</script>
+</body>
+</html>
