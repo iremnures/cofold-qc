@@ -43,7 +43,11 @@ Geometry summary:
 
 The geometry check reported a minimum inter-chain heavy-atom distance of 2.31 Å and flagged 0 pairs below the 2.0 Å clash cutoff. Chain C had the highest mean crystallographic B-factor (42.1 Å², compared with 21.7–28.4 Å² for the other chains).
 
-<img src="docs/assets/1brs_qc.svg" alt="1BRS distance distribution and per-chain B-factor QC summary" width="100%" />
+<img src="docs/assets/1brs-diagnostics.png" alt="1BRS distance distribution, per-chain B-factor, chain-pair contact heatmap, and interface hotspots" width="100%" />
+
+### Exported HTML Report
+
+<img src="docs/assets/1brs-report.png" alt="Exported cofold-qc structural QC HTML report" width="100%" />
 
 ---
 
