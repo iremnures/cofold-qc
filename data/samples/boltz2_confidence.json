@@ -1,0 +1,10 @@
+{
+  "confidence_score": 0.79,
+  "ptm": 0.81,
+  "iptm": 0.74,
+  "complex_plddt": 0.83,
+  "complex_iplddt": 0.76,
+  "protein_iptm": 0.74,
+  "ligand_iptm": null,
+  "chains_ptm": {"0": 0.86, "1": 0.75}
+}

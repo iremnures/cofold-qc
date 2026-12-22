@@ -1,0 +1,7 @@
+{
+  "aggregate_score": 0.62,
+  "ptm": 0.71,
+  "iptm": 0.54,
+  "per_chain_ptm": [0.80, 0.63],
+  "has_inter_chain_clashes": true
+}
