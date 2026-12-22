@@ -1,0 +1,8 @@
+.venv/
+.git/
+__pycache__/
+*.py[cod]
+*.db
+reports/
+LEARNING_LOG.md
+.pytest_cache/
